@@ -10,6 +10,7 @@ import documentRoutes from './routes/documentRoutes.js';
 import roadmapRoutes from './routes/roadmapRoutes.js';
 import successStoryRoutes from './routes/successStoryRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
+import forumRoutes from './routes/forumRoutes.js';
 
 // Load env vars
 dotenv.config();
@@ -33,6 +34,7 @@ app.use('/api/documents', documentRoutes);
 app.use('/api/roadmap', roadmapRoutes);
 app.use('/api/success-stories', successStoryRoutes);
 app.use('/api/chat', chatRoutes);
+app.use('/api/forum', forumRoutes);
 
 // Health check
 app.get('/', (req, res) => {

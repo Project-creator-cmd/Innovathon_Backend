@@ -27,8 +27,7 @@ const scholarshipSchema = new mongoose.Schema({
   // Eligibility criteria
   category: {
     type: String,
-    required: true,
-    index: true
+    required: true
   },
   gender: {
     type: String,
@@ -37,8 +36,7 @@ const scholarshipSchema = new mongoose.Schema({
   },
   educationLevel: {
     type: String,
-    required: true,
-    index: true
+    required: true
   },
   state: {
     type: String,
@@ -46,8 +44,7 @@ const scholarshipSchema = new mongoose.Schema({
   },
   incomeLimit: {
     type: Number,
-    required: true,
-    index: true
+    required: true
   },
   maxIncome: {
     type: Number
@@ -56,13 +53,11 @@ const scholarshipSchema = new mongoose.Schema({
   // Application details
   registrationStartDate: {
     type: Date,
-    required: true,
-    index: true
+    required: true
   },
   deadline: {
     type: Date,
-    required: true,
-    index: true
+    required: true
   },
   startDate: {
     type: Date,
@@ -80,14 +75,31 @@ const scholarshipSchema = new mongoose.Schema({
   status: {
     type: String,
     enum: ['live', 'upcoming', 'closed'],
-    default: 'live',
-    index: true
+    default: 'live'
   },
   
   // Additional info
   stackable: {
     type: Boolean,
     default: true
+  },
+  careerPath: {
+    type: String,
+    enum: [
+      'Engineering',
+      'Medical',
+      'MBA',
+      'Study Abroad',
+      'Government Exams',
+      'Design',
+      'PhD',
+      'Startup',
+      'Law',
+      'Research',
+      'Teaching',
+      'General'
+    ],
+    default: 'General'
   },
   eligibilityRules: [{
     type: String

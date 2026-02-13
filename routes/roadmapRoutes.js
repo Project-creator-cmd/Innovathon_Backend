@@ -1,5 +1,7 @@
 import express from 'express';
 import {
+  getCareerRoadmap,
+  getCareerPathScholarships,
   generateRoadmap,
   getUserRoadmap,
   updateMilestoneStatus
@@ -8,8 +10,12 @@ import { protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
+// New career-based roadmap routes
+router.get('/', protect, getCareerRoadmap);
+router.get('/:careerPath', protect, getCareerPathScholarships);
+
+// Legacy routes (for backward compatibility)
 router.post('/generate', protect, generateRoadmap);
-router.get('/', protect, getUserRoadmap);
 router.put('/milestone/:year', protect, updateMilestoneStatus);
 
 export default router;

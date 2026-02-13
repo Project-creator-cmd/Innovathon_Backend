@@ -1,86 +1,99 @@
-import Notification from '../models/Notification.js';
 import User from '../models/User.js';
+import {
+  generateDeadlineNotifications,
+  getStudentNotifications,
+  getUnreadCount,
+  markNotificationAsRead,
+  markAllAsRead as markAllNotificationsAsRead
+} from '../services/notificationService.js';
 
-// @desc    Get user notifications
-// @route   GET /api/notifications
-// @access  Private
+/**
+ * @desc    Get user notifications (generates new ones if needed)
+ * @route   GET /api/notifications
+ * @access  Private
+ */
 export const getNotifications = async (req, res) => {
   try {
-    const user = await User.findById(req.user._id);
+    const student = await User.findById(req.user._id).lean();
     
-    // Return notifications from user model
-    const notifications = user.notifications
-      .sort((a, b) => b.createdAt - a.createdAt)
-      .slice(0, 20);
+    if (!student) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    // Generate deadline notifications dynamically
+    await generateDeadlineNotifications(student);
+
+    // Fetch notifications
+    const notifications = await getStudentNotifications(student._id, 20);
 
     res.json(notifications);
   } catch (error) {
+    console.error('Error in getNotifications:', error);
     res.status(500).json({ message: error.message });
   }
 };
 
-// @desc    Mark notification as read
-// @route   PUT /api/notifications/:id
-// @access  Private
+/**
+ * @desc    Get unread notification count
+ * @route   GET /api/notifications/unread-count
+ * @access  Private
+ */
+export const getUnreadNotificationCount = async (req, res) => {
+  try {
+    const student = await User.findById(req.user._id).lean();
+    
+    if (!student) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    // Generate deadline notifications dynamically
+    await generateDeadlineNotifications(student);
+
+    // Get unread count
+    const count = await getUnreadCount(student._id);
+
+    res.json({ count });
+  } catch (error) {
+    console.error('Error in getUnreadNotificationCount:', error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+/**
+ * @desc    Mark notification as read
+ * @route   PATCH /api/notifications/:id/read
+ * @access  Private
+ */
 export const markAsRead = async (req, res) => {
   try {
-    const user = await User.findById(req.user._id);
-    
-    const notification = user.notifications.id(req.params.id);
+    const notification = await markNotificationAsRead(
+      req.params.id,
+      req.user._id
+    );
 
     if (!notification) {
       return res.status(404).json({ message: 'Notification not found' });
     }
 
-    notification.read = true;
-    await user.save();
-
     res.json(notification);
   } catch (error) {
+    console.error('Error in markAsRead:', error);
     res.status(500).json({ message: error.message });
   }
 };
 
-// @desc    Mark all notifications as read
-// @route   PUT /api/notifications/mark-all-read
-// @access  Private
+/**
+ * @desc    Mark all notifications as read
+ * @route   PATCH /api/notifications/mark-all-read
+ * @access  Private
+ */
 export const markAllAsRead = async (req, res) => {
   try {
-    const user = await User.findById(req.user._id);
-    
-    user.notifications.forEach(notification => {
-      notification.read = true;
-    });
-    
-    await user.save();
+    await markAllNotificationsAsRead(req.user._id);
 
     res.json({ message: 'All notifications marked as read' });
   } catch (error) {
+    console.error('Error in markAllAsRead:', error);
     res.status(500).json({ message: error.message });
-  }
-};
-
-// @desc    Create notification for user
-// @route   POST /api/notifications
-// @access  Private (Internal use)
-export const createNotification = async (userId, message) => {
-  try {
-    const user = await User.findById(userId);
-    
-    if (user) {
-      user.notifications.push({
-        message,
-        read: false,
-        createdAt: new Date()
-      });
-      
-      await user.save();
-      return true;
-    }
-    
-    return false;
-  } catch (error) {
-    console.error('Error creating notification:', error);
-    return false;
   }
 };

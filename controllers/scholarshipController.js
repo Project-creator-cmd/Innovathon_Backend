@@ -10,6 +10,63 @@ import {
   isEligibleForScholarship
 } from '../utils/eligibilityService.js';
 
+// @desc    Get dashboard statistics for logged-in student
+// @route   GET /api/scholarships/stats
+// @access  Private
+export const getDashboardStats = async (req, res) => {
+  try {
+    // Get logged-in student
+    const student = await User.findById(req.user._id).lean();
+
+    if (!student) {
+      return res.status(404).json({ message: 'Student not found' });
+    }
+
+    // Fetch all scholarships
+    const allScholarships = await Scholarship.find({}).lean();
+
+    // Calculate allCount
+    const allCount = allScholarships.length;
+
+    // Calculate eligibleCount - scholarships matching student profile
+    const eligibleScholarships = allScholarships.filter(scholarship => 
+      isEligibleForScholarship(student, scholarship)
+    );
+    const eligibleCount = eligibleScholarships.length;
+
+    // Calculate closingSoonCount - scholarships with deadline within next 7 days
+    const today = new Date();
+    const sevenDaysLater = new Date(today);
+    sevenDaysLater.setDate(today.getDate() + 7);
+
+    const closingSoonCount = eligibleScholarships.filter(scholarship => {
+      const deadline = new Date(scholarship.deadline);
+      return deadline >= today && deadline <= sevenDaysLater;
+    }).length;
+
+    // Calculate highAmountCount - eligible scholarships with amount >= 50000
+    const highAmountCount = eligibleScholarships.filter(scholarship => {
+      const amount = scholarship.scholarshipAmount || scholarship.amount || 0;
+      return amount >= 50000;
+    }).length;
+
+    // Calculate bookmarkCount
+    const bookmarkCount = student.bookmarks?.length || 0;
+
+    // Return stats
+    res.json({
+      allCount,
+      eligibleCount,
+      closingSoonCount,
+      highAmountCount,
+      bookmarkCount
+    });
+  } catch (error) {
+    console.error('Error fetching dashboard stats:', error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
 // @desc    Get all scholarships divided by status (live/upcoming/closed)
 // @route   GET /api/scholarships/all
 // @access  Private
@@ -251,7 +308,7 @@ export const getClosingSoonScholarships = async (req, res) => {
   }
 };
 
-// @desc    Get high amount scholarships (eligible only, sorted descending)
+// @desc    Get high amount scholarships (eligible scholarships with amount >= 50000)
 // @route   GET /api/scholarships/high-amount
 // @access  Private
 export const getHighAmountScholarships = async (req, res) => {
@@ -262,16 +319,12 @@ export const getHighAmountScholarships = async (req, res) => {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    // Fetch all live scholarships with high amounts
+    // Fetch all live scholarships
     const scholarships = await Scholarship.find({
-      $or: [
-        { scholarshipAmount: { $gte: 50000 } },
-        { amount: { $gte: 50000 } }
-      ],
       status: 'live'
     }).lean();
 
-    // Filter for eligible only and add scores
+    // Filter for eligible only, amount >= 50000, and sort by amount (descending)
     const eligibleScholarships = scholarships
       .map(sch => {
         const eligibilityData = calculateEligibilityScore(user, sch);
@@ -283,7 +336,10 @@ export const getHighAmountScholarships = async (req, res) => {
           isEligible: eligibilityData.isEligible
         };
       })
-      .filter(sch => sch.isEligible)
+      .filter(sch => {
+        const amount = sch.scholarshipAmount || sch.amount || 0;
+        return sch.isEligible && amount >= 50000; // Only scholarships >= ₹50,000
+      })
       .sort((a, b) => {
         const amountA = a.scholarshipAmount || a.amount || 0;
         const amountB = b.scholarshipAmount || b.amount || 0;
@@ -291,63 +347,6 @@ export const getHighAmountScholarships = async (req, res) => {
       });
 
     res.json(eligibleScholarships);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
-// @desc    Get dashboard statistics
-// @route   GET /api/scholarships/stats
-// @access  Private
-export const getDashboardStats = async (req, res) => {
-  try {
-    const user = await User.findById(req.user._id);
-
-    // Total scholarships
-    const totalScholarships = await Scholarship.countDocuments({ status: 'live' });
-
-    // Eligible scholarships
-    const allScholarships = await Scholarship.find({ status: 'live' });
-    const eligibleList = filterEligibleScholarships(user, allScholarships);
-    const eligibleCount = eligibleList.length;
-
-    // Closing soon (7 days)
-    const today = new Date();
-    const sevenDaysFromNow = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
-    const closingSoonCount = await Scholarship.countDocuments({
-      deadline: { $gte: today, $lte: sevenDaysFromNow },
-      status: 'live'
-    });
-
-    // High amount (eligible only, >= 50000)
-    const highAmountScholarships = await Scholarship.find({
-      $or: [
-        { scholarshipAmount: { $gte: 50000 } },
-        { amount: { $gte: 50000 } }
-      ],
-      status: 'live'
-    }).lean();
-    const eligibleHighAmount = filterEligibleScholarships(user, highAmountScholarships);
-    const highAmountCount = eligibleHighAmount.length;
-
-    // Applications
-    const applicationsCount = await Application.countDocuments({ studentId: req.user._id });
-
-    // Bookmarks
-    const bookmarksCount = user.bookmarks.length;
-
-    // Unread notifications
-    const unreadNotifications = user.notifications.filter(n => !n.read).length;
-
-    res.json({
-      totalScholarships,
-      eligibleScholarships: eligibleCount,
-      closingSoon: closingSoonCount,
-      highAmount: highAmountCount,
-      applications: applicationsCount,
-      bookmarks: bookmarksCount,
-      unreadNotifications
-    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

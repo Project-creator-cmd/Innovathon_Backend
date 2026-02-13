@@ -37,15 +37,65 @@ export const calculateEligibilityScore = (student, scholarship) => {
   }
 
   // EDUCATION MATCH (30 points)
-  const normalizedStudentEducation =
-    studentEducation === 'undergraduate' ? 'ug' :
-    studentEducation === 'postgraduate' ? 'pg' :
-    studentEducation;
+  // Normalize student education to multiple possible formats
+  const studentEducationVariants = [];
+  
+  if (studentEducation === 'undergraduate') {
+    studentEducationVariants.push('undergraduate', 'ug', 'under graduate', 'graduation');
+  } else if (studentEducation === 'postgraduate') {
+    studentEducationVariants.push('postgraduate', 'pg', 'post graduate', 'post-graduate');
+  } else if (studentEducation === 'diploma') {
+    studentEducationVariants.push('diploma', 'polytechnic');
+  } else if (studentEducation === 'phd') {
+    studentEducationVariants.push('phd', 'doctorate', 'doctoral');
+  } else if (studentEducation.includes('intermediate')) {
+    studentEducationVariants.push(studentEducation, 'class 11', 'class 12', '11', '12', 'intermediate');
+  } else if (studentEducation.includes('class')) {
+    // Extract class number (e.g., "6th Class" -> "6", "class 6")
+    const classNum = studentEducation.match(/\d+/)?.[0];
+    if (classNum) {
+      studentEducationVariants.push(studentEducation, `class ${classNum}`, classNum);
+    }
+  } else {
+    studentEducationVariants.push(studentEducation);
+  }
 
-  const educationMatch =
-    schEducationLevels.includes(normalizedStudentEducation) ||
-    schEducationLevels.includes(studentEducation) ||
-    schEducationLevels.includes('all');
+  // Check if any scholarship education level matches any student variant
+  let educationMatch = false;
+  
+  for (const schLevel of schEducationLevels) {
+    // Check for "all" or exact match
+    if (schLevel === 'all' || schLevel === 'all levels') {
+      educationMatch = true;
+      break;
+    }
+    
+    // Check if scholarship level contains any student variant
+    for (const variant of studentEducationVariants) {
+      if (schLevel.includes(variant)) {
+        educationMatch = true;
+        break;
+      }
+    }
+    
+    // Check for range patterns like "Class 11 to PG"
+    if (schLevel.includes('to') || schLevel.includes('-')) {
+      // If scholarship says "Class X to PG" or "UG to PG", check if student qualifies
+      if ((schLevel.includes('ug') || schLevel.includes('undergraduate')) && 
+          (studentEducation === 'undergraduate' || studentEducation === 'postgraduate')) {
+        educationMatch = true;
+        break;
+      }
+      if (schLevel.includes('pg') || schLevel.includes('postgraduate')) {
+        if (studentEducation === 'postgraduate') {
+          educationMatch = true;
+          break;
+        }
+      }
+    }
+    
+    if (educationMatch) break;
+  }
 
   if (educationMatch) {
     score += 30;
@@ -227,16 +277,66 @@ export const isEligibleForScholarship = (student, scholarship) => {
 
   if (!categoryMatch) return false;
 
-  // EDUCATION MATCH (normalize UG/PG)
-  const normalizedStudentEducation =
-    studentEducation === 'undergraduate' ? 'ug' :
-    studentEducation === 'postgraduate' ? 'pg' :
-    studentEducation;
+  // EDUCATION MATCH (normalize UG/PG and handle variants)
+  // Normalize student education to multiple possible formats
+  const studentEducationVariants = [];
+  
+  if (studentEducation === 'undergraduate') {
+    studentEducationVariants.push('undergraduate', 'ug', 'under graduate', 'graduation');
+  } else if (studentEducation === 'postgraduate') {
+    studentEducationVariants.push('postgraduate', 'pg', 'post graduate', 'post-graduate');
+  } else if (studentEducation === 'diploma') {
+    studentEducationVariants.push('diploma', 'polytechnic');
+  } else if (studentEducation === 'phd') {
+    studentEducationVariants.push('phd', 'doctorate', 'doctoral');
+  } else if (studentEducation.includes('intermediate')) {
+    studentEducationVariants.push(studentEducation, 'class 11', 'class 12', '11', '12', 'intermediate');
+  } else if (studentEducation.includes('class')) {
+    // Extract class number (e.g., "6th Class" -> "6", "class 6")
+    const classNum = studentEducation.match(/\d+/)?.[0];
+    if (classNum) {
+      studentEducationVariants.push(studentEducation, `class ${classNum}`, classNum);
+    }
+  } else {
+    studentEducationVariants.push(studentEducation);
+  }
 
-  const educationMatch =
-    schEducationLevels.includes(normalizedStudentEducation) ||
-    schEducationLevels.includes(studentEducation) ||
-    schEducationLevels.includes('all');
+  // Check if any scholarship education level matches any student variant
+  let educationMatch = false;
+  
+  for (const schLevel of schEducationLevels) {
+    // Check for "all" or exact match
+    if (schLevel === 'all' || schLevel === 'all levels') {
+      educationMatch = true;
+      break;
+    }
+    
+    // Check if scholarship level contains any student variant
+    for (const variant of studentEducationVariants) {
+      if (schLevel.includes(variant)) {
+        educationMatch = true;
+        break;
+      }
+    }
+    
+    // Check for range patterns like "Class 11 to PG"
+    if (schLevel.includes('to') || schLevel.includes('-')) {
+      // If scholarship says "Class X to PG" or "UG to PG", check if student qualifies
+      if ((schLevel.includes('ug') || schLevel.includes('undergraduate')) && 
+          (studentEducation === 'undergraduate' || studentEducation === 'postgraduate')) {
+        educationMatch = true;
+        break;
+      }
+      if (schLevel.includes('pg') || schLevel.includes('postgraduate')) {
+        if (studentEducation === 'postgraduate') {
+          educationMatch = true;
+          break;
+        }
+      }
+    }
+    
+    if (educationMatch) break;
+  }
 
   if (!educationMatch) return false;
 

@@ -7,6 +7,19 @@ const userSchema = new mongoose.Schema({
     required: [true, 'Please provide your name'],
     trim: true
   },
+  mobileNumber: {
+    type: String,
+    required: [true, 'Please provide your mobile number'],
+    unique: true,
+    trim: true,
+    validate: {
+      validator: function(v) {
+        // Must be 10 digits and first digit must be >= 6
+        return /^[6-9][0-9]{9}$/.test(v);
+      },
+      message: 'Please provide a valid 10-digit mobile number starting with 6-9'
+    }
+  },
   email: {
     type: String,
     required: [true, 'Please provide your email'],
@@ -48,7 +61,26 @@ const userSchema = new mongoose.Schema({
   },
   educationLevel: {
     type: String,
-    enum: ['High School', 'Undergraduate', 'Postgraduate', 'Doctorate'],
+    enum: [
+      '6th Class',
+      '7th Class',
+      '8th Class',
+      '9th Class',
+      '10th Class',
+      'Intermediate 1st Year',
+      'Intermediate 2nd Year',
+      'Diploma',
+      'Undergraduate',
+      'Postgraduate',
+      'PhD',
+      // Keep old values for backward compatibility
+      'Undergraduate (1st Year)',
+      'Undergraduate (2nd Year)',
+      'Undergraduate (3rd Year)',
+      'Undergraduate (Final Year)',
+      'High School',
+      'Doctorate'
+    ],
     required: true
   },
   domicileState: {

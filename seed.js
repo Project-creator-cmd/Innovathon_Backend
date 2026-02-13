@@ -16,8 +16,15 @@ connectDB();
 
 const importData = async () => {
   try {
-    // Read scholarships.json from parent directory
-    const scholarshipsPath = path.join(__dirname, '..', 'scholarships.json');
+    // Read scholarships.json from root Scholar folder (parent of backend)
+    const scholarshipsPath = path.resolve(__dirname, '..', 'scholarships.json');
+    
+    // Check if file exists
+    if (!fs.existsSync(scholarshipsPath)) {
+      console.error(`❌ ERROR: scholarships.json not found at ${scholarshipsPath}`);
+      process.exit(1);
+    }
+    
     const scholarshipsData = JSON.parse(fs.readFileSync(scholarshipsPath, 'utf-8'));
 
     console.log(`📚 Found ${scholarshipsData.length} scholarships in JSON file`);

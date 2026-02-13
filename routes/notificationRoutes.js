@@ -1,11 +1,17 @@
 import express from 'express';
-import { getNotifications, markAsRead, markAllAsRead } from '../controllers/notificationController.js';
+import { 
+  getNotifications, 
+  getUnreadNotificationCount,
+  markAsRead, 
+  markAllAsRead 
+} from '../controllers/notificationController.js';
 import { protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
 router.get('/', protect, getNotifications);
-router.put('/mark-all-read', protect, markAllAsRead);
-router.put('/:id', protect, markAsRead);
+router.get('/unread-count', protect, getUnreadNotificationCount);
+router.patch('/mark-all-read', protect, markAllAsRead);
+router.patch('/:id/read', protect, markAsRead);
 
 export default router;

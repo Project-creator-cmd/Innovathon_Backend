@@ -15,6 +15,7 @@ export const signup = async (req, res) => {
   try {
     const {
       name,
+      mobileNumber,
       email,
       password,
       age,
@@ -39,12 +40,20 @@ export const signup = async (req, res) => {
       return res.status(400).json({ message: 'User already exists' });
     }
 
+    // Check if mobile number already exists
+    const mobileExists = await User.findOne({ mobileNumber });
+
+    if (mobileExists) {
+      return res.status(400).json({ message: 'Mobile number already registered' });
+    }
+
     // Normalize income fields
     const income = familyIncome || annualIncome || 0;
 
     // Create user
     const user = await User.create({
       name,
+      mobileNumber,
       email,
       password,
       age,
@@ -66,6 +75,7 @@ export const signup = async (req, res) => {
       res.status(201).json({
         _id: user._id,
         name: user.name,
+        mobileNumber: user.mobileNumber,
         email: user.email,
         token: generateToken(user._id)
       });
